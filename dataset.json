@@ -1,0 +1,347 @@
+{
+  "seed": 42,
+  "rooms": [
+    {
+      "id": "A",
+      "name": "Auditorium",
+      "cap": 180
+    },
+    {
+      "id": "B",
+      "name": "Studio",
+      "cap": 120
+    },
+    {
+      "id": "C",
+      "name": "Workshop",
+      "cap": 80
+    },
+    {
+      "id": "D",
+      "name": "Lab",
+      "cap": 45
+    }
+  ],
+  "sessions": [
+    {
+      "id": "S15",
+      "title": "Tracing in Practice",
+      "speaker": "Speaker 03",
+      "attendance": 151,
+      "available": [
+        2,
+        3,
+        4
+      ],
+      "pref": 2,
+      "prereq": "S03"
+    },
+    {
+      "id": "S21",
+      "title": "Postmortem Workshop",
+      "speaker": "Speaker 09",
+      "attendance": 99,
+      "available": [
+        0,
+        1,
+        5
+      ],
+      "pref": 0,
+      "prereq": "S09"
+    },
+    {
+      "id": "S11",
+      "title": "Platform Design",
+      "speaker": "Speaker 11",
+      "attendance": 77,
+      "available": [
+        1,
+        3,
+        4
+      ],
+      "pref": 4,
+      "prereq": null
+    },
+    {
+      "id": "S05",
+      "title": "Kubernetes Workloads",
+      "speaker": "Speaker 05",
+      "attendance": 175,
+      "available": [
+        0,
+        1,
+        4
+      ],
+      "pref": 1,
+      "prereq": null
+    },
+    {
+      "id": "S18",
+      "title": "Streaming Systems",
+      "speaker": "Speaker 06",
+      "attendance": 31,
+      "available": [
+        0,
+        3,
+        5
+      ],
+      "pref": 5,
+      "prereq": "S06"
+    },
+    {
+      "id": "S04",
+      "title": "Networking Essentials",
+      "speaker": "Speaker 04",
+      "attendance": 17,
+      "available": [
+        2,
+        3,
+        5
+      ],
+      "pref": 5,
+      "prereq": null
+    },
+    {
+      "id": "S22",
+      "title": "Supply Chain Security",
+      "speaker": "Speaker 10",
+      "attendance": 96,
+      "available": [
+        0,
+        1,
+        4
+      ],
+      "pref": 0,
+      "prereq": "S10"
+    },
+    {
+      "id": "S19",
+      "title": "Terraform Modules",
+      "speaker": "Speaker 07",
+      "attendance": 120,
+      "available": [
+        3,
+        4,
+        5
+      ],
+      "pref": 3,
+      "prereq": "S07"
+    },
+    {
+      "id": "S07",
+      "title": "Infrastructure as Code",
+      "speaker": "Speaker 07",
+      "attendance": 180,
+      "available": [
+        1,
+        3,
+        4
+      ],
+      "pref": 1,
+      "prereq": null
+    },
+    {
+      "id": "S14",
+      "title": "Release Strategies",
+      "speaker": "Speaker 02",
+      "attendance": 56,
+      "available": [
+        2,
+        3,
+        4
+      ],
+      "pref": 3,
+      "prereq": "S02"
+    },
+    {
+      "id": "S16",
+      "title": "Service Mesh",
+      "speaker": "Speaker 04",
+      "attendance": 13,
+      "available": [
+        2,
+        3,
+        5
+      ],
+      "pref": 3,
+      "prereq": "S04"
+    },
+    {
+      "id": "S20",
+      "title": "Resilient APIs",
+      "speaker": "Speaker 08",
+      "attendance": 80,
+      "available": [
+        1,
+        3,
+        5
+      ],
+      "pref": 3,
+      "prereq": "S08"
+    },
+    {
+      "id": "S06",
+      "title": "Data Pipelines",
+      "speaker": "Speaker 06",
+      "attendance": 91,
+      "available": [
+        0,
+        1,
+        2
+      ],
+      "pref": 2,
+      "prereq": null
+    },
+    {
+      "id": "S13",
+      "title": "Advanced Cloud",
+      "speaker": "Speaker 01",
+      "attendance": 22,
+      "available": [
+        1,
+        3,
+        4
+      ],
+      "pref": 4,
+      "prereq": "S01"
+    },
+    {
+      "id": "S03",
+      "title": "Observability Basics",
+      "speaker": "Speaker 03",
+      "attendance": 173,
+      "available": [
+        0,
+        2,
+        5
+      ],
+      "pref": 2,
+      "prereq": null
+    },
+    {
+      "id": "S23",
+      "title": "Platform Governance",
+      "speaker": "Speaker 11",
+      "attendance": 64,
+      "available": [
+        1,
+        3,
+        4
+      ],
+      "pref": 4,
+      "prereq": "S11"
+    },
+    {
+      "id": "S17",
+      "title": "Kubernetes Scaling",
+      "speaker": "Speaker 05",
+      "attendance": 180,
+      "available": [
+        0,
+        2,
+        4
+      ],
+      "pref": 4,
+      "prereq": "S05"
+    },
+    {
+      "id": "S12",
+      "title": "Database Operations",
+      "speaker": "Speaker 12",
+      "attendance": 28,
+      "available": [
+        1,
+        2,
+        4
+      ],
+      "pref": 1,
+      "prereq": null
+    },
+    {
+      "id": "S01",
+      "title": "Cloud Foundations",
+      "speaker": "Speaker 01",
+      "attendance": 46,
+      "available": [
+        2,
+        3,
+        4
+      ],
+      "pref": 2,
+      "prereq": null
+    },
+    {
+      "id": "S24",
+      "title": "Backup and Recovery",
+      "speaker": "Speaker 12",
+      "attendance": 151,
+      "available": [
+        0,
+        3,
+        5
+      ],
+      "pref": 5,
+      "prereq": "S12"
+    },
+    {
+      "id": "S09",
+      "title": "Incident Response",
+      "speaker": "Speaker 09",
+      "attendance": 90,
+      "available": [
+        0,
+        1,
+        5
+      ],
+      "pref": 1,
+      "prereq": null
+    },
+    {
+      "id": "S10",
+      "title": "Container Security",
+      "speaker": "Speaker 10",
+      "attendance": 46,
+      "available": [
+        0,
+        1,
+        2
+      ],
+      "pref": 0,
+      "prereq": null
+    },
+    {
+      "id": "S08",
+      "title": "API Reliability",
+      "speaker": "Speaker 08",
+      "attendance": 19,
+      "available": [
+        0,
+        3,
+        4
+      ],
+      "pref": 0,
+      "prereq": null
+    },
+    {
+      "id": "S02",
+      "title": "Secure CI/CD",
+      "speaker": "Speaker 02",
+      "attendance": 91,
+      "available": [
+        0,
+        3,
+        4
+      ],
+      "pref": 3,
+      "prereq": null
+    }
+  ],
+  "slots": [
+    "09:00",
+    "10:00",
+    "11:15",
+    "13:00",
+    "14:00",
+    "15:15"
+  ]
+}
