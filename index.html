@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conference Scheduler</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#172e43;font:15px system-ui,sans-serif}header{background:#0d293b;color:white;padding:24px max(20px,calc((100vw - 1280px)/2))}header h1{margin:0;font-size:28px}header p{margin:8px 0 0;color:#b7d6de}main{max-width:1280px;margin:auto;padding:24px 20px}h2{font-size:19px;margin:0 0 16px}h3{font-size:15px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}.metric,.panel{background:white;border:1px solid #d9e3eb;border-radius:12px;padding:18px}.metric b{display:block;font-size:28px}.metric span{color:#526c80;font-size:13px}.panel{margin-bottom:18px}.controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap}label{display:grid;gap:6px;font-weight:600;font-size:13px}select,input,button{font:inherit;border-radius:7px;padding:10px 14px;border:1px solid #a5b7c4;background:white}button{cursor:pointer;font-weight:600}button.primary{background:#087b78;color:white;border-color:#087b78}button:disabled{opacity:.5;cursor:wait}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:12px;border-bottom:1px solid #e0e8ee;vertical-align:top}th{color:#526c80;font-size:13px;background:#eef4f7}td small{display:block;color:#526c80;margin-top:5px}.slot{min-width:130px;white-space:nowrap}.session{min-width:150px;border-left:3px solid #15958a;padding-left:8px}.pill{display:inline-block;background:#d9f4ea;color:#146a50;padding:4px 9px;border-radius:20px;font-weight:700;font-size:12px}.bad{color:#a32d29}.muted{color:#526c80}#status{margin:12px 0 0;min-height:22px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4f7;padding:12px;border-radius:8px;font:12px ui-monospace,monospace;max-height:350px;overflow:auto}details{margin-top:15px}summary{cursor:pointer;font-weight:600}footer{color:#526c80;font-size:13px;padding:12px 0} @media(max-width:670px){.metrics{grid-template-columns:repeat(2,1fr)}main{padding:16px 10px}header{padding:20px 12px}.panel{padding:12px}}
+</style></head>
+<body><header><h1>Conference Scheduler</h1><p>Constraint-aware conference planning · compare exact search with matching + local optimization</p></header>
+<main>
+<div class="metrics"><div class="metric"><b>24</b><span>Sessions</span></div><div class="metric"><b>12</b><span>Speakers</span></div><div class="metric"><b>4</b><span>Rooms</span></div><div class="metric"><b>6</b><span>Time slots</span></div></div>
+<section class="panel"><h2>Planning controls</h2><div class="controls"><label>Dataset seed<input id="seed" type="number" min="1" max="2147483647" value="42"></label><label>Choose timetable<select id="strategy"><option value="best">Best validated result</option><option value="exact">Constraint search</option><option value="anneal">Matching + optimization</option></select></label><button class="primary" id="generate">Generate timetable</button><button id="export" disabled>Export CSV</button></div><p id="status" role="status" aria-live="polite"></p></section>
+<section class="panel"><h2>Conference timetable <span id="validation"></span></h2><div class="scroll"><table id="schedule"><thead></thead><tbody></tbody></table></div></section>
+<section class="panel"><h2>Algorithm comparison</h2><div class="scroll"><table><thead><tr><th>Strategy</th><th>Feasibility</th><th>Preference score / 72</th><th>Effort (operations)</th><th>Runtime (ms)</th></tr></thead><tbody id="comparison"></tbody></table></div><p class="muted">Effort counts candidate checks for search and matching edge checks and swap proposals for matching + optimization; not directly equivalent. Higher preference score is better. Neither strategy certifies global preference optimality.</p></section>
+<section class="panel"><h2>Dataset and constraints</h2><p>One session per room/slot; no speaker overlap; sufficient room capacity; speaker availability respected; prerequisites strictly earlier. Preferences: 3 points for preferred slot, 1 point for adjacent slot, otherwise 0.</p><details><summary>Inspect session dataset</summary><div class="scroll"><table><thead><tr><th>Session</th><th>Speaker</th><th>Attendance</th><th>Available slots</th><th>Prerequisite</th><th>Preferred slot</th></tr></thead><tbody id="dataset"></tbody></table></div></details></section>
+<section class="panel"><h2>Verification</h2><p>Run independent validation, targeted edge cases and 100 reproducible randomized datasets in this browser.</p><button id="test">Run test suite</button><pre id="tests" aria-live="polite">Tests not yet executed in this browser.</pre></section>
+<footer>GeeksforGeeks Build with Codex Challenge · Praneeth · dependency-free, runs entirely in your browser</footer>
+</main>
+<script id="core">
+/* Dependency-free scheduling engine; works in browser and Node. */
+const HOURS=["09:00","10:00","11:15","13:00","14:00","15:15"];
+const TITLES=["Cloud Foundations","Secure CI/CD","Observability Basics","Networking Essentials","Kubernetes Workloads","Data Pipelines","Infrastructure as Code","API Reliability","Incident Response","Container Security","Platform Design","Database Operations","Advanced Cloud","Release Strategies","Tracing in Practice","Service Mesh","Kubernetes Scaling","Streaming Systems","Terraform Modules","Resilient APIs","Postmortem Workshop","Supply Chain Security","Platform Governance","Backup and Recovery"];
+function rng(seed){let x=seed>>>0;return ()=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return x/4294967296}}
+function shuffle(a,r){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function dataset(seed=42){
+ const r=rng(seed), rooms=[{id:"A",name:"Auditorium",cap:180},{id:"B",name:"Studio",cap:120},{id:"C",name:"Workshop",cap:80},{id:"D",name:"Lab",cap:45}], speakers=Array.from({length:12},(_,i)=>"Speaker "+String(i+1).padStart(2,"0"));
+ // Plant a feasible schedule: each speaker presents once in each half. Room/slot assignments varied by seed.
+ const first=shuffle(speakers,r), second=shuffle(speakers,r), sessions=[];
+ for(let half=0;half<2;half++){let order=half?second:first;order.forEach((speaker,i)=>{
+  let slot=half*3+Math.floor(i/4),room=i%4,idx=speakers.indexOf(speaker),id="S"+String(half*12+idx+1).padStart(2,"0");
+  let available=[slot,...shuffle([0,1,2,3,4,5].filter(s=>s!==slot),r).slice(0,2)].sort((a,b)=>a-b);
+  sessions.push({id,title:TITLES[half*12+idx],speaker,attendance:Math.max(12,rooms[room].cap- Math.floor(r()*35)),available,pref:r()<.65?slot:available[Math.floor(r()*available.length)],prereq:half?"S"+String(idx+1).padStart(2,"0"):null});
+ })}
+ return {seed,rooms,sessions:shuffle(sessions,r),slots:HOURS.slice()};
+}
+function preference(s,t){return s.pref===t?3:Math.abs(s.pref-t)===1?1:0}
+function validate(d,assign){
+ let errors=[],byId=new Map(d.sessions.map(s=>[s.id,s])),rooms=new Map(d.rooms.map(r=>[r.id,r])),seen=new Map(),occupied=new Set(),speakers=new Set();
+ for(const a of assign){let s=byId.get(a.id),room=rooms.get(a.room);if(!s){errors.push("unknown session "+a.id);continue}if(seen.has(a.id))errors.push("duplicate session "+a.id);seen.set(a.id,a);
+  if(!room||!Number.isInteger(a.slot)||a.slot<0||a.slot>=d.slots.length){errors.push("invalid placement "+a.id);continue}
+  let rk=a.room+"|"+a.slot,sk=s.speaker+"|"+a.slot;if(occupied.has(rk))errors.push("room collision "+rk);occupied.add(rk);if(speakers.has(sk))errors.push("speaker clash "+sk);speakers.add(sk);
+  if(s.attendance>room.cap)errors.push("capacity "+a.id);if(!s.available.includes(a.slot))errors.push("unavailable "+a.id);
+ }
+ for(const s of d.sessions){let a=seen.get(s.id);if(!a)errors.push("missing session "+s.id);if(s.prereq&&a&&(!seen.has(s.prereq)||seen.get(s.prereq).slot>=a.slot))errors.push("prerequisite "+s.id)}
+ return {valid:errors.length===0,errors,score:d.sessions.reduce((n,s)=>n+(seen.has(s.id)?preference(s,seen.get(s.id).slot):0),0)}
+}
+function placements(d){return d.slots.flatMap((_,slot)=>d.rooms.map(r=>({room:r.id,slot,cap:r.cap})))}
+function exact(d,limit=300000){
+ let start=performance.now(),ops=0,cutoff=false,assigned=new Map(),occupied=new Set(),bySpeaker=new Map(),positions=placements(d),domains=new Map(d.sessions.map(s=>[s.id,positions.filter(p=>p.cap>=s.attendance&&s.available.includes(p.slot)).sort((a,b)=>preference(s,b.slot)-preference(s,a.slot)||a.cap-b.cap)]));
+ const key=p=>p.room+"|"+p.slot;
+ function legal(s,p){ops++;if(ops>limit){cutoff=true;return false}if(occupied.has(key(p))||bySpeaker.has(s.speaker+"|"+p.slot))return false;
+  if(s.prereq&&assigned.has(s.prereq)&&assigned.get(s.prereq).slot>=p.slot)return false;
+  return !d.sessions.some(t=>t.prereq===s.id&&assigned.has(t.id)&&assigned.get(t.id).slot<=p.slot)}
+ function dfs(){if(assigned.size===d.sessions.length)return true;if(cutoff)return false;let best=null,choices=null;
+  for(const s of d.sessions){if(assigned.has(s.id))continue;let candidates=domains.get(s.id).filter(p=>legal(s,p));if(!candidates.length)return false;if(!choices||candidates.length<choices.length){best=s;choices=candidates}}
+  for(const p of choices){assigned.set(best.id,p);occupied.add(key(p));bySpeaker.set(best.speaker+"|"+p.slot,true);if(dfs())return true;assigned.delete(best.id);occupied.delete(key(p));bySpeaker.delete(best.speaker+"|"+p.slot);if(cutoff)break}return false}
+ let found=d.sessions.length<=positions.length&&dfs();return {name:"Constraint search (MRV)",status:found?"feasible":cutoff?"budget exhausted":"infeasible",assign:found?[...assigned].map(([id,p])=>({id,room:p.room,slot:p.slot})):[],ops,ms:performance.now()-start}
+}
+function anneal(d,seed=42,budget=20000){
+ let start=performance.now(),r=rng(seed^0x9e3779b9),pos=placements(d),n=d.sessions.length,ops=0,branches=0,cutoff=false,index=new Map(d.sessions.map((s,i)=>[s.id,i]));
+ const name="Matching + local optimization";
+ if(n>pos.length)return {name,status:"infeasible (slots)",assign:[],ops,ms:performance.now()-start};
+ const domains=d.sessions.map(s=>shuffle(pos.map((_,i)=>i),r).filter(i=>pos[i].cap>=s.attendance&&s.available.includes(pos[i].slot)).sort((a,b)=>preference(s,pos[b].slot)-preference(s,pos[a].slot)));
+ const forbidden=new Set(),edge=(i,p)=>i+":"+p;
+ // Augmenting-path matching enforces unique room/slot, capacity and availability globally.
+ function matching(){const owner=Array(pos.length).fill(-1),a=Array(n).fill(-1);
+  function augment(i,seen){for(const p of domains[i]){ops++;if(ops>budget*200){cutoff=true;return false}if(seen.has(p)||forbidden.has(edge(i,p)))continue;seen.add(p);if(owner[p]===-1||augment(owner[p],seen)){owner[p]=i;a[i]=p;return true}}return false}
+  for(const i of Array.from({length:n},(_,i)=>i).sort((a,b)=>domains[a].length-domains[b].length))if(!augment(i,new Set()))return null;return a}
+ function conflict(a){for(let i=0;i<n;i++){let s=d.sessions[i],t=pos[a[i]].slot;if(s.prereq){let j=index.get(s.prereq);if(j===undefined)return [i];if(pos[a[j]].slot>=t)return [i,j]}for(let j=0;j<i;j++)if(d.sessions[j].speaker===s.speaker&&pos[a[j]].slot===t)return [i,j]}return null}
+ // A conflicting pair cannot retain both edges; branch on excluding either one.
+ function solve(){if(++branches>budget||cutoff){cutoff=true;return null}let a=matching();if(!a)return null;let pair=conflict(a);if(!pair)return a;
+  for(let i of pair){let e=edge(i,a[i]);forbidden.add(e);let result=solve();forbidden.delete(e);if(result)return result;if(cutoff)break}return null}
+ if(d.sessions.some(s=>s.prereq&&!index.has(s.prereq)))return {name,status:"infeasible (missing prerequisite)",assign:[],ops,ms:performance.now()-start};
+ let a=solve();if(!a)return {name,status:cutoff?"budget exhausted":"infeasible",assign:[],ops,ms:performance.now()-start};
+ // Improve only by feasible two-position swaps; unused placements are allowed.
+ let score=a.reduce((sum,p,i)=>sum+preference(d.sessions[i],pos[p].slot),0);
+ for(let k=0;k<Math.min(budget,3000);k++){if(n===0||score===n*3)break;let i=Math.floor(r()*n),p=Math.floor(r()*pos.length),j=a.indexOf(p),old=a[i];ops++;if(p===old||!domains[i].includes(p)||(j>=0&&!domains[j].includes(old)))continue;
+  let delta=preference(d.sessions[i],pos[p].slot)-preference(d.sessions[i],pos[old].slot);if(j>=0)delta+=preference(d.sessions[j],pos[old].slot)-preference(d.sessions[j],pos[p].slot);
+  if(delta<0)continue;a[i]=p;if(j>=0)a[j]=old;if(conflict(a)){a[i]=old;if(j>=0)a[j]=p}else score+=delta;
+ }
+ return {name,status:"feasible",assign:d.sessions.map((s,i)=>({id:s.id,room:pos[a[i]].room,slot:pos[a[i]].slot})),ops,ms:performance.now()-start}
+}
+function runTests(){
+ let outcomes=[],check=(name,fn)=>{try{if(!fn())throw Error("assertion failed");outcomes.push({name,pass:true})}catch(e){outcomes.push({name,pass:false,error:e.message})}},d=dataset(42),x=exact(d),a=x.assign,copy=()=>JSON.parse(JSON.stringify(a)),modify=()=>JSON.parse(JSON.stringify(d)),err=(dd,aa,msg)=>validate(dd,aa).errors.some(e=>e.includes(msg));
+ check("dataset 24/12/4/6",()=>d.sessions.length===24&&new Set(d.sessions.map(s=>s.speaker)).size===12&&d.rooms.length===4&&d.slots.length===6);
+ check("exact schedule valid",()=>validate(d,a).valid);
+ check("seed reproducibility",()=>JSON.stringify(d)===JSON.stringify(dataset(42)));
+ check("missing session",()=>err(d,a.slice(1),"missing session"));
+ check("duplicate session",()=>err(d,[...a,a[0]],"duplicate session"));
+ check("unknown session",()=>err(d,[...a,{id:"bad",room:"A",slot:0}],"unknown session"));
+ check("room collision",()=>{let b=copy();b[1].room=b[0].room;b[1].slot=b[0].slot;return err(d,b,"room collision")});
+ check("speaker clash",()=>{let b=copy(),s=d.sessions[0],other=d.sessions.find(q=>q.id!==s.id&&q.speaker===s.speaker);b.find(p=>p.id===other.id).slot=b.find(p=>p.id===s.id).slot;return err(d,b,"speaker clash")});
+ check("capacity violation",()=>{let dd=modify();dd.sessions[0].attendance=999;return err(dd,a,"capacity")});
+ check("capacity equality allowed",()=>{let dd=modify(),s=dd.sessions[0],p=a.find(z=>z.id===s.id);s.attendance=dd.rooms.find(r=>r.id===p.room).cap;return validate(dd,a).valid});
+ check("unavailable speaker",()=>{let dd=modify();dd.sessions[0].available=[];return err(dd,a,"unavailable")});
+ check("prerequisite strict ordering",()=>{let b=copy(),s=d.sessions.find(q=>q.prereq);b.find(p=>p.id===s.id).slot=b.find(p=>p.id===s.prereq).slot;return err(d,b,"prerequisite")});
+ check("invalid slot",()=>{let b=copy();b[0].slot=-1;return err(d,b,"invalid placement")});
+ check("invalid room",()=>{let b=copy();b[0].room="Z";return err(d,b,"invalid placement")});
+ check("impossible capacity",()=>{let dd=modify();dd.sessions[0].attendance=999;return exact(dd).status==="infeasible"});
+ check("impossible availability",()=>{let dd=modify();dd.sessions[0].available=[];return exact(dd).status==="infeasible"});
+ check("overbooked slots",()=>{let dd=modify();dd.sessions.push({...dd.sessions[0],id:"extra"});return exact(dd).status==="infeasible"});
+ check("preference score boundaries",()=>preference({pref:2},2)===3&&preference({pref:2},3)===1&&preference({pref:2},5)===0);
+ check("matching result independently valid",()=>{let b=anneal(d,42);return b.assign.length===24&&validate(d,b.assign).valid});
+ let random={cases:100,exactValid:0,exactFailed:[],localValid:0,localNoResult:[],localInvalid:[]};
+ for(let seed=1001;seed<=1100;seed++){let q=dataset(seed),e=exact(q),l=anneal(q,seed,12000);validate(q,e.assign).valid?random.exactValid++:random.exactFailed.push(seed);if(!l.assign.length)random.localNoResult.push(seed);else if(validate(q,l.assign).valid)random.localValid++;else random.localInvalid.push(seed)}
+ return {targeted:outcomes,random,pass:outcomes.every(t=>t.pass)&&random.exactFailed.length===0&&random.localInvalid.length===0&&random.localNoResult.length===0}
+}
+if(typeof module!=="undefined")module.exports={dataset,exact,anneal,validate,runTests,preference};
+</script>
+<script>
+let current=null;const $=id=>document.getElementById(id),esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function render(){
+ let seed=Number($("seed").value);if(!Number.isInteger(seed)||seed<1||seed>2147483647){$("status").textContent="Enter an integer seed between 1 and 2147483647.";return}
+ let d=dataset(seed),results=[exact(d),anneal(d,seed)].map(r=>({...r,validation:validate(d,r.assign)})),chosen=$("strategy").value==="best"?[...results].filter(r=>r.validation.valid).sort((a,b)=>b.validation.score-a.validation.score)[0]:results[$("strategy").value==="exact"?0:1];current=chosen?.validation.valid?{d,chosen}:null;
+ $("status").textContent=current?"Selected: "+chosen.name+" · seed "+seed:"No validated timetable returned for the selected strategy.";
+ $("validation").innerHTML=current?'<span class="pill">Validated · 0 conflicts</span>':'<span class="bad">Not feasible</span>';
+ $("export").disabled=!current;
+ $("schedule").querySelector("thead").innerHTML="<tr><th>Time</th>"+d.rooms.map(r=>"<th>"+esc(r.name)+"<br>"+r.cap+" seats</th>").join("")+"</tr>";
+ $("schedule").querySelector("tbody").innerHTML=d.slots.map((t,i)=>"<tr><th class=slot>"+t+"</th>"+d.rooms.map(r=>{let a=current?.chosen.assign.find(a=>a.room===r.id&&a.slot===i),s=a&&d.sessions.find(s=>s.id===a.id);return "<td>"+(s?'<div class=session><b>'+esc(s.title)+'</b><small>'+esc(s.id+" · "+s.speaker)+'</small><small>'+s.attendance+' attendees</small></div>':"—")+"</td>"}).join("")+"</tr>").join("");
+ $("comparison").innerHTML=results.map(r=>"<tr><td>"+esc(r.name)+"</td><td>"+(r.validation.valid?"Validated":esc(r.status))+"</td><td>"+(r.validation.valid?r.validation.score:"—")+"</td><td>"+r.ops.toLocaleString()+"</td><td>"+r.ms.toFixed(2)+"</td></tr>").join("");
+ $("dataset").innerHTML=[...d.sessions].sort((a,b)=>a.id.localeCompare(b.id)).map(s=>"<tr><td>"+esc(s.id+" · "+s.title)+"</td><td>"+esc(s.speaker)+"</td><td>"+s.attendance+"</td><td>"+s.available.map(i=>d.slots[i]).join(", ")+"</td><td>"+(s.prereq||"—")+"</td><td>"+d.slots[s.pref]+"</td></tr>").join("");
+}
+$("generate").onclick=render;$("strategy").onchange=render;
+$("export").onclick=()=>{if(!current)return;let {d,chosen}=current,rows=[["Time","Room","Session","Speaker","Attendance"],...chosen.assign.map(a=>{let s=d.sessions.find(s=>s.id===a.id);return [d.slots[a.slot],d.rooms.find(r=>r.id===a.room).name,s.title,s.speaker,s.attendance]})],blob=new Blob([rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n")],{type:"text/csv"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="conference-timetable.csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$("test").onclick=()=>{$("test").disabled=true;$("tests").textContent="Executing 19 targeted tests and 100 randomized cases…";setTimeout(()=>{try{let t=runTests();$("tests").textContent=JSON.stringify(t,null,2)}catch(e){$("tests").textContent="Test execution failed: "+e.message}finally{$("test").disabled=false}},30)};
+render();
+</script></body></html>
