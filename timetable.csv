@@ -1,0 +1,25 @@
+Time,Room,Session,Title,Speaker,Attendance
+09:00,A,S05,Kubernetes Workloads,Speaker 05,175
+09:00,B,S09,Incident Response,Speaker 09,90
+09:00,C,S10,Container Security,Speaker 10,46
+09:00,D,S08,API Reliability,Speaker 08,19
+10:00,A,S07,Infrastructure as Code,Speaker 07,180
+10:00,B,S22,Supply Chain Security,Speaker 10,96
+10:00,C,S11,Platform Design,Speaker 11,77
+10:00,D,S12,Database Operations,Speaker 12,28
+11:15,A,S03,Observability Basics,Speaker 03,173
+11:15,B,S06,Data Pipelines,Speaker 06,91
+11:15,C,S01,Cloud Foundations,Speaker 01,46
+11:15,D,S04,Networking Essentials,Speaker 04,17
+13:00,A,S15,Tracing in Practice,Speaker 03,151
+13:00,B,S02,Secure CI/CD,Speaker 02,91
+13:00,C,S23,Platform Governance,Speaker 11,64
+13:00,D,S16,Service Mesh,Speaker 04,13
+14:00,A,S17,Kubernetes Scaling,Speaker 05,180
+14:00,B,S19,Terraform Modules,Speaker 07,120
+14:00,C,S14,Release Strategies,Speaker 02,56
+14:00,D,S13,Advanced Cloud,Speaker 01,22
+15:15,A,S24,Backup and Recovery,Speaker 12,151
+15:15,B,S21,Postmortem Workshop,Speaker 09,99
+15:15,C,S20,Resilient APIs,Speaker 08,80
+15:15,D,S18,Streaming Systems,Speaker 06,31
