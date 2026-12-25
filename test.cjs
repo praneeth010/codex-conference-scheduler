@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const context={module:{exports:{}},performance};vm.createContext(context);
+vm.runInContext(fs.readFileSync(__dirname+'/index.html','utf8').match(/<script id="core">([\s\S]*?)<\/script>/)[1],context);
+const engine=context.module.exports,started=new Date().toISOString(),d=engine.dataset(42);
+const strategies=[engine.exact(d),engine.anneal(d,42)].map(x=>({...x,validation:engine.validate(d,x.assign)}));
+const tests=engine.runTests();
+const stored=JSON.parse(fs.readFileSync(__dirname+'/dataset.json','utf8'));
+assert.equal(JSON.stringify(stored),JSON.stringify(d),'committed dataset matches seed 42');
+assert.ok(strategies.every(x=>x.validation.valid),'both seed-42 schedules valid');
+assert.equal(engine.exact(d,0).status,'budget exhausted','budget exhaustion is not infeasibility');
+const malformed=JSON.parse(JSON.stringify(d)); malformed.sessions[0].prereq='missing-id';
+assert.equal(engine.validate(malformed,strategies[0].assign).valid,false,'unknown prerequisite rejected by validator');
+const standaloneChecks=['stored dataset parity','both seed-42 schedules valid','budget exhaustion status','unknown prerequisite rejected by validator'];
+const evidence={started,finished:new Date().toISOString(),node:process.version,platform:process.platform,seed:42,strategies,tests,standaloneChecks,dataset:d};
+fs.writeFileSync(__dirname+'/test-results.json',JSON.stringify(evidence,null,2)+'\n');
+console.log(JSON.stringify({started,finished:evidence.finished,strategies:strategies.map(({assign,...x})=>x),tests,standaloneChecks},null,2));
+assert.equal(tests.pass,true);
